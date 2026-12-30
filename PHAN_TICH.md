@@ -1,243 +1,229 @@
 
-# Phân tích và thiết kế: bảng kê bưu phẩm Viettel Post
+# Phân tích và thiết kế: cước taxi Vinasun
 
 ## 1. Input / Output
 
-Dữ liệu được lưu theo cấu trúc:
-
-- Danh sách bưu cục: `offices`
-- Mỗi bưu cục gồm tên và danh sách bưu phẩm.
-- Mỗi bưu phẩm là tuple `(giờ nhận, mã bưu phẩm)`.
-- Danh sách bưu phẩm trong mỗi bưu cục luôn được xếp tăng dần theo giờ.
-
-| Chức năng | Dữ liệu nhập | Kết quả khi hợp lệ | Trường hợp lỗi / bẫy |
+| Chức năng | Input | Output khi hợp lệ | Trường hợp lỗi |
 |---|---|---|---|
-| 1. Xem các bưu cục | Không cần nhập | In số thứ tự, tên bưu cục và số bưu phẩm | Không có |
-| 2. Nhận bưu phẩm | Số bưu cục, mã bưu phẩm, giờ nhận | Thêm bưu phẩm vào cuối danh sách bưu cục và thông báo nhận thành công | Sai số bưu cục, mã sai, mã trùng, giờ sai hoặc giờ sớm hơn bưu phẩm cuối |
-| 3. Xem bảng kê chung | Không cần nhập | Trộn danh sách các bưu cục, in bảng kê và số phép so sánh | Danh sách rỗng vẫn trả bảng kê rỗng |
-| 4. Xem trong khung giờ | Giờ bắt đầu, giờ kết thúc | In các bưu phẩm trong khoảng thời gian, tính cả hai đầu | Giờ sai, giờ bắt đầu muộn hơn giờ kết thúc hoặc không có bưu phẩm |
-| 5. Thoát | Lựa chọn 5 | In `Tạm biệt!` và kết thúc chương trình | Không có |
+| 1. Xem bảng cước | Loại xe đang chọn | Bảng gồm 4 bậc và đơn giá tương ứng | Không có dữ liệu nhập |
+| 2. Chọn loại xe | Chuỗi "4" hoặc "7" | Đang tính cho xe 4 chỗ hoặc 7 chỗ | Lỗi: Loại xe phải là 4 hoặc 7 |
+| 3. Tính một chuyến | Quãng đường dạng chuỗi | Quãng đường, bậc và cước | Lỗi: Quãng đường phải từ 0.1 đến 999.9 km, tối đa một chữ số thập phân |
+| 4. Tính nhiều chuyến | Chuỗi các quãng đường, phân cách bằng dấu ; | Kết quả từng chuyến và tổng cước | Chuyến thứ k: <lỗi>; hoặc Chưa nhập chuyến nào |
+| 5. Thoát | Lựa chọn 5 | Tạm biệt! | Không có |
 
-### Thông báo lỗi
+### Các trường hợp kiểm tra dữ liệu
 
-- `Bưu cục phải từ 1 đến 3`
-- `Mã bưu phẩm phải có dạng VP và 4 chữ số`
-- `Mã bưu phẩm đã có: <mã>`
-- `Giờ phải có dạng HH:MM từ 06:00 đến 21:00`
-- `Giờ nhận không được sớm hơn bưu phẩm cuối của bưu cục (<giờ>)`
-- `Giờ bắt đầu không được muộn hơn giờ kết thúc`
+| Dữ liệu | Kết quả |
+|---|---|
+| 12.5 | Hợp lệ, chuyển thành 125 |
+| 10 | Hợp lệ, chuyển thành 100 |
+| 0.1 | Hợp lệ, chuyển thành 1 |
+| 999.9 | Hợp lệ, chuyển thành 9999 |
+| 0 hoặc 0.0 | Không hợp lệ |
+| 1000 | Không hợp lệ |
+| 12.55 | Không hợp lệ |
+| 1,5 | Không hợp lệ |
+| 5. | Không hợp lệ |
+| Chữ hoặc chuỗi rỗng | Không hợp lệ |
+| Loại xe 5 | Không hợp lệ |
+| Danh sách " ; " | Chưa nhập chuyến nào |
+| Danh sách "3; 0; 5" | Lỗi: Chuyến thứ 2: Quãng đường phải từ 0.1 đến 999.9 km, tối đa một chữ số thập phân |
 
-Tất cả lỗi dữ liệu được bắt bằng `try/except ValueError` và in sau tiền tố `Lỗi:`. Chương trình không dừng khi người dùng nhập sai.
+## 2. Luồng chương trình và menu phụ
 
-## 2. Luồng chương trình
+### Luồng chương trình
 
-### Chức năng 1: Xem các bưu cục
+1. Khởi động chương trình với loại xe mặc định là xe 4 chỗ.
+2. Hiển thị menu chính.
+3. Nhận lựa chọn của người dùng.
+4. Xử lý theo lựa chọn:
+   - Chọn 1: Hiển thị bảng cước của xe đang chọn.
+   - Chọn 2: Hiển thị menu phụ, nhận loại xe 4 hoặc 7 và cập nhật loại xe.
+   - Chọn 3: Nhận quãng đường, kiểm tra dữ liệu, xác định bậc và tính cước.
+   - Chọn 4: Nhận danh sách chuyến, kiểm tra toàn bộ dữ liệu, tính cước từng chuyến và tổng cước.
+   - Chọn 5: In lời chào tạm biệt và kết thúc chương trình.
+   - Lựa chọn khác: In thông báo lựa chọn không hợp lệ.
+5. Quay lại menu chính sau mỗi thao tác, trừ khi người dùng chọn thoát.
 
-1. Duyệt danh sách `offices`.
-2. Lấy tên và số lượng bưu phẩm.
-3. In thông tin từng bưu cục.
-
-### Chức năng 2: Nhận bưu phẩm
-
-Kiểm tra theo đúng thứ tự:
-
-1. Kiểm tra số thứ tự bưu cục từ 1 đến 3.
-2. Chuẩn hóa mã thành chữ hoa.
-3. Kiểm tra mã có dạng VP và 4 chữ số.
-4. Kiểm tra mã không trùng ở bất kỳ bưu cục nào.
-5. Kiểm tra định dạng giờ nhận.
-6. Kiểm tra giờ mới không sớm hơn giờ cuối của bưu cục.
-7. Nếu hợp lệ, thêm bưu phẩm vào cuối danh sách.
-
-Nếu có lỗi, không thay đổi dữ liệu.
-
-### Chức năng 3: Xem bảng kê chung
-
-1. Khởi tạo danh sách kết quả rỗng.
-2. Lần lượt lấy danh sách bưu phẩm của từng bưu cục.
-3. Gọi `merge_two()` để trộn danh sách hiện tại với danh sách tiếp theo.
-4. Cộng số phép so sánh.
-5. Trả về bảng kê chung và tổng phép so sánh.
-
-### Chức năng 4: Xem bưu phẩm trong khung giờ
-
-1. Kiểm tra giờ bắt đầu.
-2. Kiểm tra giờ kết thúc.
-3. Kiểm tra giờ bắt đầu không muộn hơn giờ kết thúc.
-4. Tạo bảng kê chung bằng `merge_all()`.
-5. Dùng `bisect_left()` và `bisect_right()` để tìm hai vị trí.
-6. Dùng lát cắt để lấy các bưu phẩm trong khoảng.
-
-### Mã giả tổng quát
+### Mã giả
 
 ```text
-offices = make_offices()
+car = "4"
 
-WHILE chương trình chưa thoát:
-    HIỂN THỊ menu
-    NHẬN lựa chọn
+Lặp vô hạn:
+    Hiển thị menu chính
+    Nhập lựa chọn
 
-    IF lựa chọn == 1:
-        HIỂN THỊ các bưu cục
+    Nếu lựa chọn == 1:
+        Hiển thị bảng cước
 
-    ELIF lựa chọn == 2:
-        NHẬP bưu cục, mã, giờ
-        GỌI add_parcel()
-        NẾU lỗi: IN thông báo lỗi
+    Nếu lựa chọn == 2:
+        Nhập loại xe
+        Kiểm tra loại xe
+        Nếu hợp lệ:
+            Cập nhật loại xe
+        Nếu không:
+            In lỗi
 
-    ELIF lựa chọn == 3:
-        rows, count = merge_all(offices)
-        HIỂN THỊ rows
-        HIỂN THỊ tổng số bưu phẩm và phép so sánh
+    Nếu lựa chọn == 3:
+        Nhập quãng đường
+        Kiểm tra quãng đường
+        Xác định bậc
+        Tính cước
+        In kết quả
 
-    ELIF lựa chọn == 4:
-        NHẬP giờ bắt đầu và kết thúc
-        GỌI in_window()
-        HIỂN THỊ kết quả
+    Nếu lựa chọn == 4:
+        Nhập danh sách chuyến
+        Kiểm tra và tính toàn bộ chuyến
+        Nếu hợp lệ:
+            In từng chuyến
+            In tổng cước
+        Nếu không hợp lệ:
+            In lỗi, không in kết quả chuyến
 
-    ELIF lựa chọn == 5:
-        IN "Tạm biệt!"
-        KẾT THÚC
+    Nếu lựa chọn == 5:
+        In "Tạm biệt!"
+        Kết thúc vòng lặp
 
-    ELSE:
-        IN thông báo lựa chọn không hợp lệ
+    Nếu lựa chọn không hợp lệ:
+        In thông báo lỗi
 ```
 
-## 3. Trộn lần lượt: giải thuật và chạy tay
+## 3. bisect_left hay bisect_right: bảng bậc
 
-### Giải thuật merge_two()
+### Chọn bisect_left
 
-Hai danh sách đầu vào đều đã được sắp xếp theo giờ nhận.
-
-Sử dụng hai con trỏ:
-
-- `i`: vị trí hiện tại của danh sách trái.
-- `j`: vị trí hiện tại của danh sách phải.
-
-Các bước:
-
-1. Tạo danh sách kết quả rỗng.
-2. So sánh giờ của hai phần tử hiện tại.
-3. Nếu giờ bên trái nhỏ hơn hoặc bằng bên phải, lấy phần tử bên trái.
-4. Nếu giờ bên phải nhỏ hơn, lấy phần tử bên phải.
-5. Mỗi lần so sánh tăng biến đếm lên 1.
-6. Khi một danh sách hết phần tử, nối phần còn lại của danh sách kia.
-7. Trả về danh sách mới và số phép so sánh.
-
-### Ví dụ chạy tay
-
-Trộn:
+Sử dụng:
 
 ```python
-left = [
-    ("07:10", "VP1001"),
-    ("08:40", "VP1004"),
-    ("10:05", "VP1007")
-]
+from bisect import bisect_left
 
-right = [
-    ("07:10", "VP1002"),
-    ("09:00", "VP1005")
-]
+LIMITS = [10, 100, 300]
+
+def tier_of(tenths):
+    return bisect_left(LIMITS, tenths)
 ```
 
-| Lần | Giờ bên trái | Giờ bên phải | Chọn |
-|---:|---|---|---|
-| 1 | 07:10 | 07:10 | Bên trái |
-| 2 | 08:40 | 07:10 | Bên phải |
-| 3 | 08:40 | 09:00 | Bên trái |
-| 4 | 10:05 | 09:00 | Bên phải |
+Quãng đường được lưu theo đơn vị 0,1 km:
 
-Danh sách kết quả:
+- 10 tương ứng 1 km.
+- 100 tương ứng 10 km.
+- 300 tương ứng 30 km.
+
+Vì ngưỡng thuộc bậc dưới nên phải dùng bisect_left.
+
+### Bảng so sánh
+
+| Quãng đường | Giá trị tenths | bisect_left | Bậc đúng | bisect_right | Bậc theo right |
+|---|---:|---:|---:|---:|---:|
+| 1 km | 10 | 0 | 1 | 1 | 2 |
+| 1.1 km | 11 | 1 | 2 | 1 | 2 |
+| 10 km | 100 | 1 | 2 | 2 | 3 |
+| 10.1 km | 101 | 2 | 3 | 2 | 3 |
+| 30 km | 300 | 2 | 3 | 3 | 4 |
+| 30.1 km | 301 | 3 | 4 | 3 | 4 |
+
+Kết luận:
+
+- bisect_left trả về vị trí đầu tiên có giá trị lớn hơn hoặc bằng quãng đường.
+- bisect_right trả về vị trí đầu tiên có giá trị lớn hơn quãng đường.
+- Đề bài yêu cầu ngưỡng thuộc bậc dưới, vì vậy bisect_left là lựa chọn đúng.
+
+## 4. Cước lũy tiến: giải thuật, chạy tay 12.5 km
+
+### Công thức
+
+Cước mỗi bậc:
 
 ```text
-07:10 - VP1001
-07:10 - VP1002
-08:40 - VP1004
-09:00 - VP1005
-10:05 - VP1007
+Cước bậc = Quãng đường thuộc bậc × Đơn giá / 10
 ```
 
-Số phép so sánh: 4.
+Chia 10 vì quãng đường được lưu theo đơn vị 0,1 km.
 
-### Giải thuật merge_all()
+### Bảng giá xe 4 chỗ
 
-1. Khởi tạo `result = []`.
-2. Khởi tạo `total_comparisons = 0`.
-3. Duyệt lần lượt từng bưu cục.
-4. Gọi `merge_two(result, parcels)`.
-5. Cập nhật kết quả và cộng số phép so sánh.
-6. Trả về kết quả và tổng số phép so sánh.
+| Bậc | Quãng đường | Đơn giá |
+|---|---|---:|
+| 1 | Đến 1 km | 12.000đ/km |
+| 2 | Trên 1 đến 10 km | 15.800đ/km |
+| 3 | Trên 10 đến 30 km | 13.600đ/km |
+| 4 | Trên 30 km | 11.000đ/km |
 
-## 4. Quy định cùng giờ
+### Chạy tay chuyến 12.5 km
 
-Khi hai bưu phẩm có cùng giờ nhận, bưu phẩm thuộc danh sách bên trái được lấy trước.
-
-Sử dụng điều kiện:
-
-```python
-if left[i][0] <= right[j][0]:
-```
-
-Không sử dụng `<` vì nếu chỉ dùng `<`, bưu phẩm bên phải sẽ được lấy trước khi hai giờ bằng nhau.
-
-Trong `merge_all()`, các bưu cục được trộn theo thứ tự ban đầu. Vì vậy, khi cùng giờ, bưu cục đứng trước sẽ được ưu tiên.
-
-Ví dụ:
+Chuyển đổi:
 
 ```text
-Cầu Giấy: 07:10 - VP1001
-Hà Đông:  07:10 - VP1002
+12.5 km = 125 tenths
+```
+
+Tính từng bậc:
+
+| Bậc | Quãng đường tính cước | Phép tính | Thành tiền |
+|---|---:|---|---:|
+| 1 | 1 km | 1 × 12.000 | 12.000đ |
+| 2 | 9 km | 9 × 15.800 | 142.200đ |
+| 3 | 2.5 km | 2.5 × 13.600 | 34.000đ |
+| 4 | 0 km | 0 × 11.000 | 0đ |
+
+Tổng:
+
+```text
+12.000 + 142.200 + 34.000 = 188.200đ
 ```
 
 Kết quả:
 
 ```text
-07:10 - VP1001
-07:10 - VP1002
+12.5 km | bậc 3 | 188.200đ
 ```
 
-Dữ liệu ban đầu không bị thay đổi.
+### Vì sao lưu theo đơn vị 0,1 km?
 
-## 5. Chi phí khi có k bưu cục
+Nếu dùng số thực, các phép tính có thể xuất hiện sai số biểu diễn nhị phân.
 
-Gọi:
+Ví dụ: một số thập phân như 0.1 không thể biểu diễn chính xác bằng số thực nhị phân.
 
-- `k`: số lượng bưu cục.
-- `n`: tổng số bưu phẩm.
-- `n_i`: số bưu phẩm của bưu cục thứ i.
+Vì vậy, chuyển quãng đường sang số nguyên theo đơn vị 0,1 km giúp:
 
-### merge_two()
+- Tránh sai số số thực.
+- So sánh ngưỡng chính xác.
+- Tính toán dễ kiểm soát.
+- Đảm bảo các chuyến đúng ngưỡng được xếp vào đúng bậc.
 
-Với hai danh sách có tổng cộng n phần tử:
+## 5. Thêm bậc mới; Big-O
 
-- Thời gian: O(n).
-- Bộ nhớ phụ: O(n), do tạo danh sách kết quả mới.
+### Khi thêm một bậc mới
 
-### merge_all()
+Với cách sử dụng bisect và dữ liệu bảng:
 
-Trộn lần lượt từng bưu cục:
+- Thêm ngưỡng mới vào LIMITS.
+- Thêm đơn giá tương ứng vào danh sách RATES của từng loại xe.
 
-- Mỗi bưu phẩm được đưa vào danh sách kết quả.
-- Mỗi lần trộn có thể phải duyệt qua các phần tử hiện tại và danh sách tiếp theo.
-- Thời gian tổng quát: O(k × n).
-- Bộ nhớ phụ: O(n) cho danh sách kết quả.
+Không cần sửa hàm tier_of vì hàm tự tra cứu theo danh sách LIMITS.
 
-Đây là cách trộn lần lượt theo đúng yêu cầu bài tập, không sử dụng `sort()` hoặc `sorted()`.
+Không cần thêm một nhánh if/elif mới để xác định bậc.
 
-### in_window()
+Lưu ý: Phần tính cước phải duyệt đủ số bậc theo bảng giá, do đó số vòng lặp tính cước sẽ tăng khi thêm bậc.
 
-- `merge_all()`: O(k × n).
-- `bisect_left()`: O(log n).
-- `bisect_right()`: O(log n).
-- Lát cắt kết quả có k phần tử: O(k).
+### So sánh với if/elif
 
-Tổng thời gian: O(k × n + log n + k).
+| Tiêu chí | if/elif | bisect |
+|---|---|---|
+| Xác định bậc | Viết nhiều điều kiện | Tra cứu danh sách ngưỡng |
+| Thêm bậc | Sửa chuỗi điều kiện | Thêm ngưỡng và đơn giá |
+| Dễ bảo trì | Khó hơn khi có nhiều bậc | Dễ bảo trì hơn |
+| Độ phức tạp tra bậc | O(n) trong trường hợp xấu | O(log n) |
 
-### add_parcel()
+### Độ phức tạp
 
-- Kiểm tra mã trùng: O(n).
-- Kiểm tra giờ cuối: O(1).
-- Thêm cuối danh sách: O(1) trung bình.
+- `check_car`: O(1) với số loại xe cố định.
+- `parse_km`: O(n), với n là độ dài chuỗi nhập.
+- `tier_of`: O(log n), với n là số ngưỡng.
+- `fare`: O(n), với n là số bậc cước.
+- `many_trips`: O(m × n), với m là số chuyến và n là số bậc cước.
 
-Tổng thời gian: O(n) do phải kiểm tra mã trùng trên toàn bộ bưu cục.
+Riêng `tier_of` sử dụng bisect_left nên không cần duyệt toàn bộ danh sách ngưỡng.
+
+Với 100.000 chuyến và chỉ có 3 ngưỡng, việc tra cứu bậc rất nhanh.

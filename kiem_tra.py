@@ -73,68 +73,86 @@ def no_builtin_sort(module):
     src = open(module.__file__, encoding="utf-8").read().split('"""', 2)[-1]
     assert "sorted(" not in src and ".sort(" not in src, "không dùng sort(), sorted()"
 
-import copy
+
+def code_names(source):
+    """Các tên (NAME) trong mã, bỏ qua chuỗi và chú thích."""
+    import io
+    import tokenize
+    return [t.string for t in tokenize.generate_tokens(io.StringIO(source).readline) if t.type == tokenize.NAME]
+
+
+def no_bisect(module):
+    names = code_names(open(module.__file__, encoding="utf-8").read())
+    assert "bisect" not in names and "insort" not in names, "không dùng module bisect (tự viết tìm kiếm nhị phân)"
+
+
+def no_scan(func, *words):
+    src = body_of(func)
+    for w in ("for ", "while ", " in ") + words:
+        assert w not in src, f"không duyệt cả list ({w.strip()})"
+
 import random
-import bang_ke
-from bang_ke import make_offices, add_parcel, merge_two, merge_all, in_window
+import cuoc_taxi
+from cuoc_taxi import check_car, parse_km, tier_of, fare, many_trips
 
 
-def check_add():
-    offices = make_offices()
-    assert add_parcel(offices, " 2 ", "vp1009", "09:00") == ("VP1009", "Hà Đông")
-    assert offices[1][1][-1] == ("09:00", "VP1009")
-    for bad in ("0", "4", "x", ""):
-        raises(ValueError, "Bưu cục phải từ 1 đến 3", lambda: add_parcel(offices, bad, "VP2000", "12:00"))
-    raises(ValueError, "Mã bưu phẩm phải có dạng VP và 4 chữ số", lambda: add_parcel(offices, "1", "VT2000", "12:00"))
-    raises(ValueError, "Mã bưu phẩm đã có: VP1008", lambda: add_parcel(offices, "1", "vp1008", "12:00"))
-    raises(ValueError, "Giờ nhận không được sớm hơn bưu phẩm cuối của bưu cục (11:30)",
-           lambda: add_parcel(offices, "3", "VP2000", "11:00"))
-    raises(ValueError, "Giờ phải có dạng HH:MM từ 06:00 đến 21:00", lambda: add_parcel(offices, "3", "VP2000", "21:30"))
-    raises(ValueError, "Bưu cục phải từ 1 đến 3", lambda: add_parcel(offices, "9", "bad", "99:99"))
+def slow_fare(car, tenths):
+    rates, limits, total, low = cuoc_taxi.RATES[car], [10, 100, 300, 10 ** 9], 0, 0
+    for k in range(4):
+        if tenths > low:
+            total += (min(tenths, limits[k]) - low) * rates[k] // 10
+        low = limits[k]
+    return total
 
 
-def check_merge():
-    offices = make_offices()
-    snapshot = copy.deepcopy(offices)
-    rows, count = merge_all(offices)
-    assert [c for _, c in rows] == ["VP1003", "VP1001", "VP1002", "VP1004", "VP1006", "VP1005", "VP1007", "VP1008"]
-    assert count == 11, f"số phép so sánh {count}, cần 11"
-    assert offices == snapshot, "không được sửa dữ liệu bưu cục"
-    one = [("Cầu Giấy", [("07:00", "VP0001")])]
-    out = merge_all(one)[0]
-    assert out == one[0][1] and out is not one[0][1], "một bưu cục: trả list mới"
-    assert merge_all([]) == ([], 0) and merge_all([("A", []), ("B", [])]) == ([], 0)
-    assert merge_two([("08:00", "VP0002")], [("08:00", "VP0001")]) == ([("08:00", "VP0002"), ("08:00", "VP0001")], 1)
-    no_builtin_sort(bang_ke)
+def check_parse_tier():
+    assert [parse_km(x) for x in (" 12.5 ", "10", "0.1", "999.9", "3.0")] == [125, 100, 1, 9999, 30]
+    for bad in ("0", "0.0", "1000", "12.55", "1,5", "-3", "x", "", "5.", ".5"):
+        raises(ValueError, "Quãng đường phải từ 0.1 đến 999.9 km, tối đa một chữ số thập phân", lambda: parse_km(bad))
+    assert [tier_of(t) for t in (1, 10, 11, 100, 101, 300, 301, 9999)] == [0, 0, 1, 1, 2, 2, 3, 3], "ngưỡng thuộc bậc dưới"
+    src = body_of(tier_of)
+    assert "if " not in src and "for " not in src and "while " not in src, "tier_of phải dùng bisect, không if, không vòng lặp"
+    assert check_car(" 7 ") == "7"
+    raises(ValueError, "Loại xe phải là 4 hoặc 7", lambda: check_car("5"))
 
 
-def check_window_big():
-    offices = make_offices()
-    assert [c for _, c in in_window(offices, "07:10", "08:40")] == ["VP1001", "VP1002", "VP1004", "VP1006"]
-    assert in_window(offices, "12:00", "21:00") == []
-    raises(ValueError, "Giờ bắt đầu không được muộn hơn giờ kết thúc", lambda: in_window(offices, "10:00", "09:00"))
-    rng = random.Random(4)
-    big = [("BC%02d" % b, sorted(("%02d:%02d" % (rng.randint(6, 20), rng.randint(0, 59)), "VP%02d%04d" % (b, k))
-                                 for k in range(2000))) for b in range(20)]
-    rows, count = run_limited(lambda: merge_all(big), 3, "20 bưu cục, 40.000 bưu phẩm phải trộn xong trong 3 giây")
-    assert [t for t, _ in rows] == sorted(t for _, p in big for t, _ in p)
+def check_fare():
+    assert fare("4", 125) == 188200 and fare("4", 100) == 154200 and fare("4", 101) == 155560
+    assert fare("4", 8) == 9600 and fare("4", 10) == 12000 and fare("4", 11) == 13580
+    assert fare("4", 300) == 426200 and fare("4", 350) == 481200
+    assert fare("7", 125) == 208900
+    for car in ("4", "7"):
+        for t in list(range(1, 400)) + [9999]:
+            assert fare(car, t) == slow_fare(car, t), f"sai ở {t / 10} km"
+
+
+def check_many_big():
+    rows = many_trips("4", " 12.5; 0.8 ;; 31 ")
+    assert rows == [(125, 2, 188200), (8, 0, 9600), (310, 3, 437200)]
+    raises(ValueError, "Chuyến thứ 2: Quãng đường phải từ 0.1 đến 999.9 km, tối đa một chữ số thập phân", lambda: many_trips("4", "3; 0; 5"))
+    raises(ValueError, "Chưa nhập chuyến nào", lambda: many_trips("4", " ; "))
+    rng = random.Random(20)
+    text = "; ".join("%d.%d" % (rng.randint(0, 120), rng.randint(1, 9)) for _ in range(100000))
+    out = run_limited(lambda: many_trips("7", text), 2, "100.000 chuyến phải xong trong 2 giây")
+    assert len(out) == 100000 and all(r[2] == slow_fare("7", r[0]) for r in out[:2000])
 
 
 def check_cli():
     out = run_cli()
     appear_in_order(out, [
-        "1. Cầu Giấy: 3 bưu phẩm", "3. Long Biên: 3 bưu phẩm", "Đã nhận VP1009 tại bưu cục Hà Đông",
-        "Lỗi: Mã bưu phẩm đã có: VP1001", "Lỗi: Giờ nhận không được sớm hơn bưu phẩm cuối của bưu cục (11:30)",
-        "Lỗi: Bưu cục phải từ 1 đến 3", "1. 06:55 | VP1003", "8. 10:05 | VP1007", "9. 11:30 | VP1008",
-        "Tổng 9 bưu phẩm, 13 phép so sánh", "1. 07:10 | VP1001", "Lỗi: Giờ bắt đầu không được muộn hơn giờ kết thúc",
-        "Không có bưu phẩm trong khung giờ này", "Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 5.", "Tạm biệt!",
+        "Bậc 1 (đến 1.0 km): 12.000đ/km", "Bậc 4 (trên 30.0 km): 11.000đ/km",
+        "12.5 km | bậc 3 | 188.200đ", "10.0 km | bậc 2 | 154.200đ", "10.1 km | bậc 3 | 155.560đ",
+        "Lỗi: Quãng đường phải từ 0.1 đến 999.9 km, tối đa một chữ số thập phân", "Lỗi: Loại xe phải là 4 hoặc 7",
+        "Đang tính cho xe 7 chỗ", "12.5 km | bậc 3 | 208.900đ", "Tổng 3 chuyến:",
+        "Lỗi: Chuyến thứ 2: Quãng đường phải từ 0.1 đến 999.9 km, tối đa một chữ số thập phân",
+        "Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 5.", "Tạm biệt!",
     ])
 
 
 CHECKS = [
-    ("Nhận bưu phẩm: thứ tự kiểm tra, giữ bưu cục đã xếp", check_add),
-    ("Trộn lần lượt: thứ tự, cùng giờ, số phép so sánh, không sửa dữ liệu", check_merge),
-    ("Khung giờ; 20 bưu cục 40.000 bưu phẩm", check_window_big),
+    ("Đọc quãng đường; bậc ở đúng ngưỡng và ngưỡng + 0,1 km; tra bậc bằng bisect", check_parse_tier),
+    ("Cước lũy tiến hai loại xe, so với cách tính từng bậc", check_fare),
+    ("Nhiều chuyến, chuyến sai, 100.000 chuyến trong 2 giây", check_many_big),
     ("Chạy thử main.py theo kịch bản phím", check_cli),
 ]
 
@@ -142,33 +160,25 @@ CHECKS = [
 # Các phím mục cuối tự gõ vào main.py, theo thứ tự (chuỗi rỗng là bấm Enter không nhập gì).
 KEYS = [
     '1',
-    '2',
-    '2',
-    'vp1009',
-    '09:30',
-    '2',
-    '1',
-    'VP1001',
-    '12:00',
-    '2',
     '3',
-    'VP1010',
-    '11:00',
+    '12.5',
+    '3',
+    '10',
+    '3',
+    '10.1',
+    '3',
+    '12.55',
     '2',
     '5',
-    'VP1010',
-    '12:00',
+    '2',
+    '7',
     '3',
+    '12.5',
     '4',
-    '07:10',
-    '07:10',
+    '12.5; 0.8; 31',
     '4',
-    '10:00',
-    '09:00',
-    '4',
-    '12:00',
-    '20:00',
-    '8',
+    '3; 0; 5',
+    '9',
     '5',
 ]
 
